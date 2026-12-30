@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Circle } from "lucide-react";
 import { ExampleMonth } from "@/components/ExampleMonth";
 import { MoodMark } from "@/components/MoodMark";
+import { Logo } from "@/components/Logo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { MOODS } from "@/lib/moods";
 import { primaryButton, quietButton } from "@/lib/ui-classes";
@@ -24,7 +25,7 @@ function Landing() {
   return (
     <div className="mx-auto max-w-6xl px-5 sm:px-8">
       <header className="flex h-16 items-center justify-between">
-        <span className="text-lg font-semibold">Reflex</span>
+        <Logo />
         <nav className="flex items-center gap-4">
           <ThemeSwitch />
           <Link to="/auth" className="text-sm text-soft transition-colors hover:text-foreground">

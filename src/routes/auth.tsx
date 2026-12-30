@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Logo } from "@/components/Logo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { ExampleMonth } from "@/components/ExampleMonth";
 import { field, primaryButton, quietButton } from "@/lib/ui-classes";
@@ -78,8 +79,8 @@ function AuthPage() {
     <div className="mx-auto grid min-h-svh max-w-6xl px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
       <div className="flex flex-col">
         <header className="flex h-16 items-center justify-between">
-          <Link to="/" className="text-lg font-semibold">
-            Reflex
+          <Link to="/">
+            <Logo />
           </Link>
           <ThemeSwitch />
         </header>

@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { checkIsAdmin, getAdminNotifications } from "@/lib/admin.functions";
 import { useQueryClient } from "@tanstack/react-query";
+import { Logo } from "@/components/Logo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { iconButton } from "@/lib/ui-classes";
 
@@ -91,8 +92,8 @@ function AuthedLayout() {
     <div className="min-h-svh lg:grid lg:grid-cols-[15rem_1fr]">
       <div className="flex flex-col border-b bg-sidebar lg:sticky lg:top-0 lg:h-svh lg:border-b-0 lg:border-r">
         <div className="flex h-16 shrink-0 items-center justify-between pl-6 pr-4">
-          <Link to="/dashboard" onClick={close} className="text-lg font-semibold">
-            Reflex
+          <Link to="/dashboard" onClick={close}>
+            <Logo />
           </Link>
           <button
             onClick={() => setOpen(!open)}

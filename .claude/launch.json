@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "backend", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:backend"], "port": 54321 },
+    { "name": "app", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:local"], "port": 8080 }
+  ]
+}

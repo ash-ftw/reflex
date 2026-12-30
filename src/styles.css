@@ -2,129 +2,174 @@
 @source "../src";
 @import "tw-animate-css";
 
+/* Light by default. src/lib/theme.ts adds the class when someone switches to dark. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
 
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --color-sidebar: var(--sidebar);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary-glow: var(--primary-glow);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-raised: var(--raised);
+  --color-primary: var(--foreground);
+  --color-primary-foreground: var(--background);
+  --color-secondary: var(--raised);
+  --color-secondary-foreground: var(--foreground);
+  --color-soft: var(--soft);
+  --color-muted: var(--raised);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--raised);
+  --color-accent-foreground: var(--foreground);
+  --color-marker: var(--marker);
+  --color-marker-ink: var(--marker-ink);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-caution: var(--caution);
   --color-border: var(--border);
   --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-surface: var(--surface);
-  --color-surface-elevated: var(--surface-elevated);
-
-  --gradient-aurora: var(--gradient-aurora);
-  --gradient-primary: var(--gradient-primary);
-  --shadow-glow: var(--shadow-glow);
-  --shadow-elegant: var(--shadow-elegant);
+  --color-ring: var(--foreground);
 }
 
+/* White paper, near-black ink, and one highlighter. Three text roles: foreground, soft, muted. */
 :root {
-  --radius: 0.875rem;
+  color-scheme: light;
+  --sidebar: #eff1f0;
+  --background: #f7f8f8;
+  --card: #ffffff;
+  --raised: #eceeed;
+  --foreground: #171918;
+  --soft: #4a4f4d;
+  --muted-foreground: #656b68;
+  --border: rgb(23 25 24 / 0.1);
+  --input: rgb(23 25 24 / 0.22);
+  --marker: #ffe14a;
+  --marker-ink: #171918;
+  --destructive: #b8242a;
+  --destructive-foreground: #ffffff;
+  --caution: #b7791f;
+}
 
-  /* Midnight Indigo palette */
-  --background: oklch(0.13 0.04 285);
-  --foreground: oklch(0.97 0.01 280);
-
-  --surface: oklch(0.18 0.05 280);
-  --surface-elevated: oklch(0.22 0.06 280);
-
-  --card: oklch(0.18 0.05 280);
-  --card-foreground: oklch(0.97 0.01 280);
-  --popover: oklch(0.20 0.05 280);
-  --popover-foreground: oklch(0.97 0.01 280);
-
-  --primary: oklch(0.62 0.22 275);
-  --primary-foreground: oklch(0.98 0.01 280);
-  --primary-glow: oklch(0.74 0.18 280);
-
-  --secondary: oklch(0.24 0.07 280);
-  --secondary-foreground: oklch(0.95 0.02 280);
-
-  --muted: oklch(0.22 0.05 280);
-  --muted-foreground: oklch(0.68 0.04 280);
-
-  --accent: oklch(0.62 0.18 320);
-  --accent-foreground: oklch(0.98 0.01 280);
-
-  --destructive: oklch(0.62 0.22 22);
-  --destructive-foreground: oklch(0.98 0.01 280);
-
-  --border: oklch(0.30 0.05 280 / 0.5);
-  --input: oklch(0.28 0.06 280);
-  --ring: oklch(0.62 0.22 275);
-
-  --gradient-aurora: radial-gradient(ellipse at 20% 0%, oklch(0.40 0.22 275 / 0.4), transparent 50%), radial-gradient(ellipse at 80% 30%, oklch(0.50 0.18 320 / 0.3), transparent 55%), radial-gradient(ellipse at 50% 100%, oklch(0.45 0.20 250 / 0.35), transparent 60%);
-  --gradient-primary: linear-gradient(135deg, oklch(0.62 0.22 275), oklch(0.72 0.18 290));
-  --shadow-glow: 0 0 60px -10px oklch(0.62 0.22 275 / 0.6);
-  --shadow-elegant: 0 20px 50px -20px oklch(0.05 0.05 280 / 0.7);
+:root.dark {
+  color-scheme: dark;
+  --sidebar: #0f1010;
+  --background: #141515;
+  --card: #1a1b1b;
+  --raised: #262828;
+  --foreground: #ededeb;
+  --soft: #b0b4b2;
+  --muted-foreground: #8d928f;
+  --border: rgb(237 237 235 / 0.1);
+  --input: rgb(237 237 235 / 0.22);
+  --marker: #f2d23f;
+  --destructive: #f0777b;
+  --destructive-foreground: #171918;
+  --caution: #d9a441;
 }
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: var(--border);
   }
-
-  html, body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
+  html,
+  body {
+    @apply font-sans;
+    background-color: var(--background);
+    color: var(--foreground);
     -webkit-font-smoothing: antialiased;
   }
-
-  h1, h2, h3, h4, h5 {
-    font-family: var(--font-display);
-    letter-spacing: -0.02em;
+  button:not(:disabled),
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+  .lucide {
+    stroke-width: 1.5;
   }
 }
 
-@layer utilities {
-  .bg-aurora {
-    background-image: var(--gradient-aurora);
+@utility card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+@utility page-title {
+  text-wrap: balance;
+  font-size: 1.875rem;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+@utility section-title {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+
+@utility plan-progress {
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--raised);
+  &::-webkit-progress-bar {
+    background: var(--raised);
   }
-  .bg-gradient-primary {
-    background-image: var(--gradient-primary);
+  &::-webkit-progress-value {
+    background: var(--foreground);
   }
-  .shadow-glow {
-    box-shadow: var(--shadow-glow);
+  &::-moz-progress-bar {
+    background: var(--foreground);
   }
-  .shadow-elegant {
-    box-shadow: var(--shadow-elegant);
+}
+
+/* The highlighter. Only for things that keep coming back. */
+@utility marker {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding-inline: 0.25em;
+  color: var(--marker-ink);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0.05em 0;
+    z-index: -1;
+    border-radius: 3px 8px 4px 7px;
+    background: var(--marker);
+    transform-origin: left;
+    animation: marker-swipe 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .text-gradient {
-    background: linear-gradient(135deg, oklch(0.85 0.08 285), oklch(0.72 0.18 290));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+}
+
+@keyframes marker-swipe {
+  from {
+    transform: scaleX(0);
   }
-  .glass {
-    background: oklch(0.20 0.05 280 / 0.6);
-    backdrop-filter: blur(20px);
-    border: 1px solid oklch(0.40 0.08 280 / 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker::before {
+    animation: none;
   }
 }

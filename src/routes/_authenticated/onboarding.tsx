@@ -3,21 +3,15 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { completeOnboarding } from "@/lib/tasks.functions";
+import { AGE_RANGES, GOALS, STYLES, type StyleId } from "@/lib/profile-options";
+import { chip, field, primaryButton, quietButton } from "@/lib/ui-classes";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [{ title: "Welcome — Reflex" }] }),
   component: Onboarding,
 });
-
-const AGE_RANGES = ["18-24", "25-34", "35-44", "45-54", "55+"];
-const STYLES = [
-  { id: "supportive", label: "Warm & supportive", body: "Gentle tone, validating language." },
-  { id: "direct", label: "Direct & practical", body: "Brief, focused on actions." },
-  { id: "playful", label: "Playful & light", body: "Encouraging with a sense of humor." },
-] as const;
-const GOALS = ["Reduce stress", "Improve focus", "Build confidence", "Better emotional regulation", "Sleep better", "Stay motivated"];
 
 function Onboarding() {
   const navigate = useNavigate();
@@ -27,8 +21,9 @@ function Onboarding() {
   const [name, setName] = useState("");
   const [age, setAge] = useState("25-34");
   const [occupation, setOccupation] = useState("");
-  const [style, setStyle] = useState<"supportive" | "direct" | "playful">("supportive");
+  const [style, setStyle] = useState<StyleId>("supportive");
   const [goals, setGoals] = useState<string[]>([]);
+  const [consent, setConsent] = useState(false);
 
   const mut = useMutation({
     mutationFn: () =>
@@ -39,66 +34,89 @@ function Onboarding() {
           occupation: occupation.trim(),
           communication_style: style,
           goals,
+          ai_consent: consent,
         },
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      // Remove, not invalidate: the dashboard would first render the cached profile,
+      // which still says onboarding isn't done, and send the user back here.
+      qc.removeQueries({ queryKey: ["dashboard"] });
       navigate({ to: "/dashboard", replace: true });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't save"),
   });
 
-  const steps = 3;
-  const canNext = (step === 0 && name.trim().length > 0) || step === 1 || (step === 2 && goals.length > 0);
+  const steps = 4;
+  const canNext =
+    (step === 0 && name.trim().length > 0) ||
+    step === 1 ||
+    (step === 2 && goals.length > 0) ||
+    step === 3;
 
   return (
-    <div className="mx-auto max-w-xl py-8">
-      <div className="mb-6 flex items-center gap-2 text-sm text-muted-foreground">
-        <Sparkles className="h-4 w-4 text-primary-glow" /> Setting up your space
-      </div>
+    <div className="mx-auto max-w-xl lg:py-12">
+      <p className="mb-3 text-sm tabular-nums text-muted-foreground">
+        Step {step + 1} of {steps}
+      </p>
 
-      <div className="mb-6 flex gap-2">
+      <div className="mb-10 flex gap-2" aria-hidden="true">
         {Array.from({ length: steps }).map((_, i) => (
-          <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-gradient-primary" : "bg-border"}`} />
+          <div
+            key={i}
+            className={`h-1 flex-1 rounded-sm transition-colors ${i <= step ? "bg-foreground" : "bg-raised"}`}
+          />
         ))}
       </div>
 
-      <div className="glass rounded-2xl p-6 sm:p-8">
+      <div>
         {step === 0 && (
-          <div className="space-y-4">
-            <h1 className="font-display text-2xl font-semibold">What should we call you?</h1>
+          <div className="space-y-6">
+            <h1 className="page-title">What should we call you?</h1>
             <input
-              autoFocus value={name} onChange={(e) => setName(e.target.value)}
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               placeholder="Your first name"
-              className="h-12 w-full rounded-lg border border-border bg-input/40 px-4 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30"
+              aria-label="Your first name"
+              className={field}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs">
-                <span className="mb-1.5 block uppercase tracking-wider text-muted-foreground">Age range</span>
-                <select value={age} onChange={(e) => setAge(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-border bg-input/40 px-3 text-sm">
-                  {AGE_RANGES.map((a) => <option key={a} value={a}>{a}</option>)}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm">
+                <span className="mb-2 block text-soft">Age range</span>
+                <select value={age} onChange={(e) => setAge(e.target.value)} className={field}>
+                  {AGE_RANGES.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
                 </select>
               </label>
-              <label className="text-xs">
-                <span className="mb-1.5 block uppercase tracking-wider text-muted-foreground">Occupation</span>
-                <input value={occupation} onChange={(e) => setOccupation(e.target.value)}
+              <label className="text-sm">
+                <span className="mb-2 block text-soft">Occupation</span>
+                <input
+                  value={occupation}
+                  onChange={(e) => setOccupation(e.target.value)}
                   placeholder="Student, designer…"
-                  className="h-11 w-full rounded-lg border border-border bg-input/40 px-3 text-sm" />
+                  className={field}
+                />
               </label>
             </div>
           </div>
         )}
 
         {step === 1 && (
-          <div className="space-y-4">
-            <h1 className="font-display text-2xl font-semibold">How should Reflex talk to you?</h1>
+          <div className="space-y-6">
+            <h1 className="page-title">How should Reflex talk to you?</h1>
             <div className="space-y-2">
               {STYLES.map((s) => (
-                <button key={s.id} onClick={() => setStyle(s.id)}
-                  className={`w-full rounded-xl border p-4 text-left transition ${style === s.id ? "border-primary bg-primary/10" : "border-border bg-surface hover:bg-surface-elevated"}`}>
+                <button
+                  key={s.id}
+                  onClick={() => setStyle(s.id)}
+                  aria-pressed={style === s.id}
+                  className={`w-full rounded-xl border p-4 text-left transition-colors ${style === s.id ? "border-foreground bg-foreground text-background" : "border-input bg-card hover:bg-raised"}`}
+                >
                   <div className="font-medium">{s.label}</div>
-                  <div className="mt-0.5 text-sm text-muted-foreground">{s.body}</div>
+                  <div className="mt-1 text-sm opacity-75">{s.body}</div>
                 </button>
               ))}
             </div>
@@ -106,15 +124,19 @@ function Onboarding() {
         )}
 
         {step === 2 && (
-          <div className="space-y-4">
-            <h1 className="font-display text-2xl font-semibold">What do you want to work on?</h1>
-            <p className="text-sm text-muted-foreground">Pick a few. You can change these anytime.</p>
+          <div className="space-y-6">
+            <h1 className="page-title">What do you want to work on?</h1>
+            <p className="text-sm text-soft">Pick a few. You can change these anytime.</p>
             <div className="flex flex-wrap gap-2">
               {GOALS.map((g) => {
                 const on = goals.includes(g);
                 return (
-                  <button key={g} onClick={() => setGoals(on ? goals.filter((x) => x !== g) : [...goals, g])}
-                    className={`rounded-full border px-4 py-2 text-sm transition ${on ? "border-primary bg-primary/15 text-primary-glow" : "border-border bg-surface hover:bg-surface-elevated"}`}>
+                  <button
+                    key={g}
+                    onClick={() => setGoals(on ? goals.filter((x) => x !== g) : [...goals, g])}
+                    aria-pressed={on}
+                    className={chip(on)}
+                  >
                     {g}
                   </button>
                 );
@@ -123,20 +145,47 @@ function Onboarding() {
           </div>
         )}
 
+        {step === 3 && (
+          <div className="space-y-6">
+            <h1 className="page-title">Can Reflex use AI on your entries?</h1>
+            <p className="leading-7 text-soft">
+              To reflect on what you write, Reflex sends your check-ins, journal entries, coach
+              messages, goals and saved memories to Google's Gemini models. Without this you can
+              still log moods and journal, but you won't get analysis or coaching.
+            </p>
+            <label className="flex cursor-pointer items-start gap-3 card p-4 text-sm leading-5">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[var(--foreground)]"
+              />
+              <span>
+                Yes, send my entries to the AI provider for analysis. I can change this in Settings.
+              </span>
+            </label>
+          </div>
+        )}
+
         <div className="mt-8 flex items-center justify-between">
-          <button onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0}
-            className="text-sm text-muted-foreground hover:text-foreground disabled:opacity-30">
+          <button
+            onClick={() => setStep(Math.max(0, step - 1))}
+            disabled={step === 0}
+            className={`${quietButton} disabled:invisible`}
+          >
             Back
           </button>
           {step < steps - 1 ? (
-            <button onClick={() => setStep(step + 1)} disabled={!canNext}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-gradient-primary px-6 text-sm font-medium text-primary-foreground shadow-glow disabled:opacity-50">
-              Continue <ArrowRight className="h-4 w-4" />
+            <button onClick={() => setStep(step + 1)} disabled={!canNext} className={primaryButton}>
+              Continue
             </button>
           ) : (
-            <button onClick={() => mut.mutate()} disabled={!canNext || mut.isPending}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-gradient-primary px-6 text-sm font-medium text-primary-foreground shadow-glow disabled:opacity-50">
-              {mut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+            <button
+              onClick={() => mut.mutate()}
+              disabled={!canNext || mut.isPending}
+              className={primaryButton}
+            >
+              {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Start
             </button>
           )}

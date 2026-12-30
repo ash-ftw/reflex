@@ -17,8 +17,8 @@ async function assertAdmin(userId: string) {
 export const checkIsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin
+    // Users may read their own role, so this works without the service key.
+    const { data } = await context.supabase
       .from("user_roles")
       .select("role")
       .eq("user_id", context.userId)
@@ -35,7 +35,9 @@ export const getSafetyQueue = createServerFn({ method: "GET" })
 
     const { data: queue, error } = await supabaseAdmin
       .from("checkins")
-      .select("id, user_id, entry_text, ai_summary, safety_status, resources_helpful, safety_responded_at, created_at, reviewed_at, reviewed_by, reviewer_note, is_crisis")
+      .select(
+        "id, user_id, entry_text, ai_summary, safety_status, resources_helpful, safety_responded_at, created_at, reviewed_at, reviewed_by, reviewer_note, is_crisis",
+      )
       .in("safety_status", ["unsafe", "unsure"])
       .order("reviewed_at", { ascending: true, nullsFirst: true })
       .order("safety_responded_at", { ascending: false })
@@ -52,14 +54,33 @@ export const getSafetyQueue = createServerFn({ method: "GET" })
       .not("safety_responded_at", "is", null);
     if (aggErr) throw new Error(aggErr.message);
 
-    const weeks = new Map<string, { week: string; helpful: number; notHelpful: number; total: number; unsafe: number; unsure: number; safe: number }>();
+    const weeks = new Map<
+      string,
+      {
+        week: string;
+        helpful: number;
+        notHelpful: number;
+        total: number;
+        unsafe: number;
+        unsure: number;
+        safe: number;
+      }
+    >();
     for (const r of responses ?? []) {
       const d = new Date(r.safety_responded_at as string);
       // Week starting Monday
       const day = (d.getUTCDay() + 6) % 7;
       d.setUTCDate(d.getUTCDate() - day);
       const key = d.toISOString().slice(0, 10);
-      const bucket = weeks.get(key) ?? { week: key, helpful: 0, notHelpful: 0, total: 0, unsafe: 0, unsure: 0, safe: 0 };
+      const bucket = weeks.get(key) ?? {
+        week: key,
+        helpful: 0,
+        notHelpful: 0,
+        total: 0,
+        unsafe: 0,
+        unsure: 0,
+        safe: 0,
+      };
       bucket.total += 1;
       if (r.resources_helpful === true) bucket.helpful += 1;
       if (r.resources_helpful === false) bucket.notHelpful += 1;
@@ -89,22 +110,25 @@ export const getSafetyQueue = createServerFn({ method: "GET" })
 export const markCheckinReviewed = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) =>
-    z.object({
-      checkinId: z.string().uuid(),
-      note: z.string().max(2000).optional(),
-      clear: z.boolean().optional(),
-    }).parse(i),
+    z
+      .object({
+        checkinId: z.string().uuid(),
+        note: z.string().max(2000).optional(),
+        clear: z.boolean().optional(),
+      })
+      .parse(i),
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const patch = data.clear
       ? { reviewed_at: null, reviewed_by: null, reviewer_note: null }
-      : { reviewed_at: new Date().toISOString(), reviewed_by: context.userId, reviewer_note: data.note ?? null };
-    const { error } = await supabaseAdmin
-      .from("checkins")
-      .update(patch)
-      .eq("id", data.checkinId);
+      : {
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: context.userId,
+          reviewer_note: data.note ?? null,
+        };
+    const { error } = await supabaseAdmin.from("checkins").update(patch).eq("id", data.checkinId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -124,7 +148,11 @@ export const getAdminNotifications = createServerFn({ method: "GET" })
       .limit(50);
     if (error) throw new Error(error.message);
     const items = (data ?? []).map((n) => {
-      const c = n.checkins as { entry_text?: string; ai_summary?: string | null; safety_status?: string | null } | null;
+      const c = n.checkins as {
+        entry_text?: string;
+        ai_summary?: string | null;
+        safety_status?: string | null;
+      } | null;
       return {
         id: n.id,
         kind: n.kind,
@@ -143,7 +171,9 @@ export const getAdminNotifications = createServerFn({ method: "GET" })
 export const markAdminNotificationsRead = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) =>
-    z.object({ ids: z.array(z.string().uuid()).max(200).optional(), all: z.boolean().optional() }).parse(i),
+    z
+      .object({ ids: z.array(z.string().uuid()).max(200).optional(), all: z.boolean().optional() })
+      .parse(i),
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);

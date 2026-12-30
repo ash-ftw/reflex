@@ -1,3 +1,5 @@
+import { THEME_SCRIPT } from "./theme";
+
 export function renderErrorPage(): string {
   return `<!doctype html>
 <html lang="en">
@@ -5,15 +7,18 @@ export function renderErrorPage(): string {
     <meta charset="utf-8" />
     <title>This page didn't load</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>${THEME_SCRIPT}</script>
     <style>
-      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #fafafa; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
-      .card { max-width: 28rem; width: 100%; text-align: center; padding: 2rem; }
-      h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
-      p { color: #4b5563; margin: 0 0 1.5rem; }
-      .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
-      a, button { padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
-      .primary { background: #111; color: #fff; }
-      .secondary { background: #fff; color: #111; border-color: #d1d5db; }
+      :root { color-scheme: light; --bg: #f7f8f8; --card: #fff; --ink: #171918; --soft: #4a4f4d; --line: rgb(23 25 24 / 0.22); }
+      :root.dark { color-scheme: dark; --bg: #141515; --card: #1a1b1b; --ink: #ededeb; --soft: #b0b4b2; --line: rgb(237 237 235 / 0.22); }
+      body { font: 16px/1.5 "Instrument Sans", system-ui, sans-serif; background: var(--bg); color: var(--ink); display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px; box-sizing: border-box; }
+      .card { max-width: 400px; width: 100%; }
+      h1 { font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 12px; }
+      p { color: var(--soft); margin: 0 0 24px; }
+      .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+      a, button { padding: 8px 16px; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 22px; cursor: pointer; text-decoration: none; border: 1px solid var(--line); }
+      .primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .secondary { background: var(--card); color: var(--ink); }
     </style>
   </head>
   <body>

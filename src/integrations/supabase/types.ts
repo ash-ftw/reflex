@@ -14,6 +14,208 @@ export type Database = {
   }
   public: {
     Tables: {
+      action_plans: {
+        Row: {
+          id: string
+          user_id: string
+          goal: string
+          rationale: string | null
+          source: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          goal: string
+          rationale?: string | null
+          source?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          goal?: string
+          rationale?: string | null
+          source?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      analyses: {
+        Row: {
+          id: string
+          entry_id: string
+          user_id: string
+          emotions: string[]
+          triggers: string[]
+          summary: string
+          suggestion: string
+          model: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          entry_id: string
+          user_id: string
+          emotions?: string[]
+          triggers?: string[]
+          summary: string
+          suggestion: string
+          model: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          entry_id?: string
+          user_id?: string
+          emotions?: string[]
+          triggers?: string[]
+          summary?: string
+          suggestion?: string
+          model?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analyses_entry_id_user_id_fkey"
+            columns: ["entry_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      coach_messages: {
+        Row: {
+          id: string
+          user_id: string
+          role: string
+          content: string
+          is_crisis: boolean
+          helpful: boolean | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          role: string
+          content: string
+          is_crisis?: boolean
+          helpful?: boolean | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          role?: string
+          content?: string
+          is_crisis?: boolean
+          helpful?: boolean | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      journal_entries: {
+        Row: {
+          id: string
+          user_id: string
+          content: string
+          prompt: string | null
+          is_crisis: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          content: string
+          prompt?: string | null
+          is_crisis?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          content?: string
+          prompt?: string | null
+          is_crisis?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      memory_items: {
+        Row: {
+          id: string
+          user_id: string
+          context: string
+          source: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          context: string
+          source?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          context?: string
+          source?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      plan_activities: {
+        Row: {
+          id: string
+          plan_id: string
+          user_id: string
+          position: number
+          title: string
+          description: string | null
+          duration_minutes: number | null
+          completed: boolean
+          completed_at: string | null
+        }
+        Insert: {
+          id?: string
+          plan_id: string
+          user_id: string
+          position?: number
+          title: string
+          description?: string | null
+          duration_minutes?: number | null
+          completed?: boolean
+          completed_at?: string | null
+        }
+        Update: {
+          id?: string
+          plan_id?: string
+          user_id?: string
+          position?: number
+          title?: string
+          description?: string | null
+          duration_minutes?: number | null
+          completed?: boolean
+          completed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_activities_plan_id_user_id_fkey"
+            columns: ["plan_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "action_plans"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       admin_notifications: {
         Row: {
           admin_user_id: string
@@ -51,6 +253,10 @@ export type Database = {
       }
       checkins: {
         Row: {
+          mood: string | null
+          motivation_level: number | null
+          analysis_status: string
+          ai_model: string | null
           ai_insight: string | null
           ai_summary: string | null
           confidence_level: number | null
@@ -71,12 +277,16 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          mood?: string | null
+          motivation_level?: number | null
+          analysis_status?: string
+          ai_model?: string | null
           ai_insight?: string | null
           ai_summary?: string | null
           confidence_level?: number | null
           created_at?: string
           energy_level?: number | null
-          entry_text: string
+          entry_text?: string
           id?: string
           is_crisis?: boolean
           primary_emotion?: string | null
@@ -91,6 +301,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          mood?: string | null
+          motivation_level?: number | null
+          analysis_status?: string
+          ai_model?: string | null
           ai_insight?: string | null
           ai_summary?: string | null
           confidence_level?: number | null
@@ -161,6 +375,9 @@ export type Database = {
       }
       profiles: {
         Row: {
+          ai_consent: boolean
+          ai_consent_at: string | null
+          memory_enabled: boolean
           age_range: string | null
           communication_style: string | null
           created_at: string
@@ -172,6 +389,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          ai_consent?: boolean
+          ai_consent_at?: string | null
+          memory_enabled?: boolean
           age_range?: string | null
           communication_style?: string | null
           created_at?: string
@@ -183,6 +403,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          ai_consent?: boolean
+          ai_consent_at?: string | null
+          memory_enabled?: boolean
           age_range?: string | null
           communication_style?: string | null
           created_at?: string
@@ -221,6 +444,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_ai_quota: { Args: never; Returns: boolean }
+      delete_own_account: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

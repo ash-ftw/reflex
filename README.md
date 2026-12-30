@@ -83,65 +83,43 @@ Key insights
 Emotional summaries
 Growth milestones
 🏗 Architecture
-User
+
+Browser (React, TanStack Start)
  │
  ▼
-Reflex AI Companion
+TanStack server functions (src/lib/*.functions.ts)
  │
- ├── Emotion Detection Engine
- ├── Personal Profile Engine
- ├── Recommendation Engine
- ├── Reflection Generator
- ├── Wellness Coach
- └── Analytics Dashboard
-          │
-          ▼
-     Knowledge Layer
-          │
- ├── User Memory
- ├── Vector Database
- ├── Emotional Patterns
- └── Personalized Context
+ ├── safety.ts      Crisis screening and AI output guardrails
+ ├── ai.server.ts   Every model call: consent, daily limit, timeout, validation
+ │        └── Gemini API
+ └── Supabase       Auth and Postgres, with row-level security on every table
+
 ⚙️ Tech Stack
-Frontend
-React
-Next.js
-TypeScript
-Tailwind CSS
-Backend
-FastAPI
-Python
-PostgreSQL
-Redis
-AI Layer
-GPT-5
-Claude
-Gemini
-OpenRouter
-Intelligence Layer
-RAG Pipelines
-Vector Database
-Neo4j Knowledge Graph
-Infrastructure
-Docker
-AWS
-GitHub Actions
-📂 Repository Structure
-reflex/
-│
-├── frontend/
-├── backend/
-├── ai/
-│   ├── emotion-engine/
-│   ├── recommendations/
-│   ├── coaching/
-│   └── memory/
-│
-├── analytics/
-├── vector-store/
-├── database/
-├── docs/
-└── tests/
+
+React 19, TypeScript, Tailwind CSS, TanStack Start, Recharts, Supabase, AI SDK, Gemini.
+
+Model calls run in the TypeScript server layer, not FastAPI, because the app already had one.
+See docs/PRD.md for the requirements and where each one lives.
+
+🛠 Setup
+
+1. Install: `bun install`
+2. Copy `.env.example` to `.env` and fill it in. Never commit `.env`.
+3. Apply `supabase/migrations` to your Supabase project: `npx supabase link`, then `npx supabase db push`.
+4. In Supabase Auth settings, add `<your site>/reset-password` to the redirect URLs.
+5. For Google sign-in, enable the Google provider in Supabase Auth and add `<your site>/dashboard` to the redirect URLs.
+6. Run: `npm run dev`
+
+For production, `npm run build` then `npm start`. The build detects Vercel, Netlify and
+Cloudflare when it runs on them; anywhere else it produces a Node server.
+
+No Supabase project or API key? Run the app on a local stand-in, with data kept in memory:
+
+    npm run dev:backend
+    npm run dev:local
+
+Checks: `npm test`, `npm run typecheck`, `npm run lint`
+
 🎯 Key Modules
 Emotional Analysis Engine
 

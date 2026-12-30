@@ -2,11 +2,19 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Send, Sparkles, Activity, CheckCircle2, Circle, Brain, Zap, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { analyzeCheckin } from "@/lib/checkin.functions";
+import { analyzeCheckin, saveCheckin } from "@/lib/checkin.functions";
+import { AI_FAILURE_MESSAGE } from "@/lib/ai-messages";
+import { MOODS, moodOf, type MoodId } from "@/lib/moods";
+import { AiConsentNotice } from "@/components/AiConsentNotice";
 import { getDashboardData, toggleTask } from "@/lib/tasks.functions";
 import { CrisisResources } from "@/components/CrisisResources";
+import { MoodMark } from "@/components/MoodMark";
+import { PageLoader } from "@/components/PageLoader";
+import { TaskRow } from "@/components/TaskRow";
+import { dayKey } from "@/lib/insights";
+import { field, primaryButton, quietButton } from "@/lib/ui-classes";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Today — Reflex" }] }),
@@ -16,12 +24,14 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Dashboard() {
   const navigate = useNavigate();
   const fetchDashboard = useServerFn(getDashboardData);
+  const save = useServerFn(saveCheckin);
   const analyze = useServerFn(analyzeCheckin);
   const toggle = useServerFn(toggleTask);
   const qc = useQueryClient();
   const [entry, setEntry] = useState("");
+  const [mood, setMood] = useState<MoodId | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => fetchDashboard(),
   });
@@ -32,160 +42,207 @@ function Dashboard() {
     }
   }, [data, navigate]);
 
+  const refresh = () => {
+    for (const key of ["dashboard", "history", "insights", "settings"])
+      qc.invalidateQueries({ queryKey: [key] });
+  };
+
+  const reflect = useMutation({
+    mutationFn: (id: string) => analyze({ data: { id } }),
+    onSuccess: (res) => {
+      if (!res.ok) toast.error(AI_FAILURE_MESSAGE[res.reason]);
+      else if (res.crisis) toast.warning("We've shared crisis resources below. You matter.");
+    },
+    onError: () => toast.error(AI_FAILURE_MESSAGE.unavailable),
+    onSettled: refresh,
+  });
+
   const submit = useMutation({
-    mutationFn: (text: string) => analyze({ data: { entry: text } }),
+    mutationFn: (vars: { mood: MoodId; note: string }) => save({ data: vars }),
     onSuccess: (res) => {
       setEntry("");
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-      if (res.crisis) {
-        toast.warning("We've shared crisis resources below. You matter.");
-      } else {
-        toast.success("Check-in saved. Here are your micro-actions.");
+      setMood(null);
+      refresh();
+      if (res.crisis) toast.warning("We've shared crisis resources below. You matter.");
+      else {
+        toast.success("Check-in saved");
+        if (data?.profile?.ai_consent) reflect.mutate(res.id);
       }
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't analyze entry"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't save your check-in"),
   });
 
   const toggleMut = useMutation({
-    mutationFn: (vars: { taskId: string; completed: boolean }) =>
-      toggle({ data: vars }),
+    mutationFn: (vars: { taskId: string; completed: boolean }) => toggle({ data: vars }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dashboard"] }),
   });
 
-  if (isLoading || !data) {
-    return (
-      <div className="flex h-64 items-center justify-center text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin" />
-      </div>
-    );
-  }
+  if (!data) return <PageLoader error={error} />;
 
-  const greeting = greetingFor(data.profile?.display_name);
-  const todayHasEntry = data.latestCheckin && isToday(new Date(data.latestCheckin.created_at));
+  const latest = data.latestCheckin;
+  const latestMood = moodOf(latest?.mood);
+  const todayHasEntry = latest && dayKey(new Date(latest.created_at)) === dayKey(new Date());
+  const doneCount = data.tasks.filter((t) => t.completed).length;
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-sm text-muted-foreground">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
-        <h1 className="mt-1 font-display text-3xl font-semibold sm:text-4xl">{greeting}</h1>
-      </div>
+      <h1 className="page-title">
+        {new Date().toLocaleDateString(undefined, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        })}
+      </h1>
 
-      <section className="glass rounded-2xl p-6">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Sparkles className="h-4 w-4 text-primary-glow" />
-          {todayHasEntry ? "Want to add another check-in?" : "How are you doing right now?"}
+      <section className="card p-4 sm:p-6">
+        <h2 className="section-title">
+          {todayHasEntry ? "Add another check-in" : "How are you right now?"}
+        </h2>
+        <div role="group" aria-label="Mood" className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
+          {MOODS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={mood === m.id}
+              onClick={() => setMood(m.id)}
+              className={`flex h-24 flex-col items-center justify-center gap-2 rounded-lg border text-xs transition-colors ${
+                mood === m.id
+                  ? "border-foreground bg-foreground text-background"
+                  : "text-soft hover:bg-raised hover:text-foreground"
+              }`}
+            >
+              <MoodMark mood={m.id} className="h-9 w-9" />
+              {m.label}
+            </button>
+          ))}
         </div>
         <textarea
+          aria-label="Note (optional)"
           value={entry}
           onChange={(e) => setEntry(e.target.value)}
           rows={4}
-          placeholder="Tell Reflex about your day — what's on your mind, what's heavy, what's light…"
-          className="mt-3 w-full resize-none rounded-xl border border-border bg-input/40 p-4 text-sm leading-relaxed outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30"
+          placeholder="Add a note if you like"
+          className={`${field} mt-4 resize-none`}
           maxLength={4000}
         />
         <div className="mt-3 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">{entry.length}/4000</span>
+          <span className="text-xs tabular-nums text-muted-foreground">{entry.length}/4000</span>
           <button
-            onClick={() => entry.trim().length >= 3 && submit.mutate(entry)}
-            disabled={submit.isPending || entry.trim().length < 3}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-gradient-primary px-5 text-sm font-medium text-primary-foreground shadow-glow transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => mood && submit.mutate({ mood, note: entry })}
+            disabled={submit.isPending || reflect.isPending || !mood}
+            className={primaryButton}
           >
-            {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            {submit.isPending ? "Reflecting…" : "Get my actions"}
+            {submit.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {submit.isPending ? "Saving…" : "Save check-in"}
           </button>
         </div>
       </section>
 
-      {data.latestCheckin?.is_crisis && (
+      {data.profile && !data.profile.ai_consent && <AiConsentNotice />}
+
+      {reflect.isPending && (
+        <p role="status" className="card flex items-center gap-3 px-6 py-4 text-sm text-soft">
+          <Loader2 className="h-4 w-4 animate-spin" /> Saved. Reflecting on your check-in…
+        </p>
+      )}
+
+      {!reflect.isPending &&
+        latest &&
+        !latest.is_crisis &&
+        latest.analysis_status !== "complete" &&
+        data.profile?.ai_consent && (
+          <div className="card flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-sm">
+            <span className="text-soft">Your last check-in is saved but hasn't been analysed</span>
+            <button onClick={() => reflect.mutate(latest.id)} className={quietButton}>
+              Analyse it now
+            </button>
+          </div>
+        )}
+
+      {latest?.is_crisis && (
         <CrisisResources
-          checkinId={data.latestCheckin.id}
-          summary={data.latestCheckin.ai_summary}
-          initialSafetyStatus={(data.latestCheckin.safety_status as "safe" | "unsure" | "unsafe" | null) ?? null}
-          initialResourcesHelpful={data.latestCheckin.resources_helpful ?? null}
+          checkinId={latest.id}
+          summary={latest.ai_summary}
+          initialSafetyStatus={
+            (latest.safety_status as "safe" | "unsure" | "unsafe" | null) ?? null
+          }
+          initialResourcesHelpful={latest.resources_helpful ?? null}
         />
       )}
 
-      {data.latestCheckin && !data.latestCheckin.is_crisis && (
-        <section className="grid gap-4 sm:grid-cols-3">
-          <Stat icon={Brain} label="Emotion" value={data.latestCheckin.primary_emotion ?? "—"} />
-          <Stat icon={Activity} label="Stress" value={`${data.latestCheckin.stress_level ?? "—"}/10`} />
-          <Stat icon={Zap} label="Energy" value={`${data.latestCheckin.energy_level ?? "—"}/10`} />
-        </section>
-      )}
-
-      {data.latestCheckin?.ai_summary && !data.latestCheckin.is_crisis && (
-        <section className="glass rounded-2xl p-6">
-          <p className="text-base leading-relaxed">{data.latestCheckin.ai_summary}</p>
-          {data.latestCheckin.ai_insight && (
-            <p className="mt-3 border-l-2 border-primary pl-4 text-sm text-muted-foreground">
-              {data.latestCheckin.ai_insight}
-            </p>
-          )}
-        </section>
-      )}
-
-      {data.tasks.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-display text-xl font-semibold">Your micro-actions</h2>
-          <div className="space-y-2">
-            {data.tasks.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => toggleMut.mutate({ taskId: t.id, completed: !t.completed })}
-                className="glass group flex w-full items-start gap-3 rounded-xl p-4 text-left transition hover:bg-surface-elevated"
-              >
-                {t.completed ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary-glow" />
-                ) : (
-                  <Circle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground transition group-hover:text-foreground" />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        {latest && !latest.is_crisis && (
+          <section className="card p-5 sm:p-6" aria-labelledby="latest">
+            <h2 id="latest" className="section-title">
+              Latest check-in
+            </h2>
+            <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-4">
+              <Figure label="Mood">
+                <span className="flex items-center gap-2 capitalize">
+                  {latestMood && <MoodMark mood={latestMood.id} className="h-7 w-7" />}
+                  {latestMood?.label ?? latest.primary_emotion ?? "—"}
+                </span>
+              </Figure>
+              <Figure label="Stress">{score(latest.stress_level)}</Figure>
+              <Figure label="Energy">{score(latest.energy_level)}</Figure>
+            </dl>
+            {latest.ai_summary && (
+              <div className="mt-6 space-y-3 border-t pt-5">
+                <p className="leading-7">{latest.ai_summary}</p>
+                {latest.ai_insight && (
+                  <p className="text-[15px] leading-6 text-soft">{latest.ai_insight}</p>
                 )}
-                <div className="flex-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2">
-                    <span className={`font-medium ${t.completed ? "line-through opacity-60" : ""}`}>{t.title}</span>
-                    {t.duration_minutes && (
-                      <span className="text-xs text-muted-foreground">{t.duration_minutes} min</span>
-                    )}
-                    {t.category && (
-                      <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary-glow">{t.category}</span>
-                    )}
-                  </div>
-                  {t.description && (
-                    <p className={`mt-1 text-sm text-muted-foreground ${t.completed ? "line-through" : ""}`}>{t.description}</p>
-                  )}
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+              </div>
+            )}
+          </section>
+        )}
 
-      {!data.latestCheckin && (
-        <p className="text-center text-sm text-muted-foreground">
-          Your first check-in will set the baseline. There are no wrong answers.
+        {data.tasks.length > 0 && (
+          <section className="card p-5 sm:p-6" aria-labelledby="tasks">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="tasks" className="section-title">
+                Small things to do
+              </h2>
+              <span className="text-sm tabular-nums text-muted-foreground">
+                {doneCount} of {data.tasks.length} done
+              </span>
+            </div>
+            <ul className="mt-3 divide-y">
+              {data.tasks.map((t) => (
+                <li key={t.id}>
+                  <TaskRow
+                    title={t.title}
+                    description={t.description}
+                    minutes={t.duration_minutes}
+                    category={t.category}
+                    completed={t.completed}
+                    onToggle={() => toggleMut.mutate({ taskId: t.id, completed: !t.completed })}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      {!latest && (
+        <p className="text-sm text-muted-foreground">
+          Your first check-in sets the baseline. There are no wrong answers.
         </p>
       )}
     </div>
   );
 }
 
-function Stat({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string }) {
+function Figure({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="glass rounded-2xl p-5">
-      <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
-        <Icon className="h-3.5 w-3.5" /> {label}
-      </div>
-      <div className="mt-2 font-display text-2xl font-semibold capitalize">{value}</div>
+    <div>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-2xl font-medium tabular-nums">{children}</dd>
     </div>
   );
 }
 
-function greetingFor(name?: string | null) {
-  const h = new Date().getHours();
-  const base = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  return name ? `${base}, ${name}.` : `${base}.`;
-}
-
-function isToday(d: Date) {
-  const n = new Date();
-  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+function score(n: number | null) {
+  return n === null ? "—" : `${n}/10`;
 }
